@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#128c7e">
+<title>Sticker Studio — فيديو إلى ستيكر واتساب</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--tx:#12171d;--mut:#667085;--ac:#128c7e;--ac2:#0b6b60;--bd:#dde2e8;--chk:#e6e9ee;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1216;--card:#171d24;--tx:#eef1f5;--mut:#98a2b0;--ac:#25d366;--ac2:#1fb857;--bd:#28313b;--chk:#222a33;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.app{max-width:480px;margin:0 auto}
+header{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
+header b{font-size:20px}header small{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 10px}
+.drop{display:block;border:2px dashed var(--bd);border-radius:14px;padding:22px 10px;text-align:center;color:var(--mut);cursor:pointer}
+.drop input{display:none}.drop b{color:var(--ac);display:block;font-size:17px;margin-bottom:4px}
+.stage{position:relative;width:100%;max-width:380px;margin:0 auto;aspect-ratio:1;border-radius:14px;overflow:hidden;touch-action:none;background:repeating-conic-gradient(var(--chk) 0 25%,transparent 0 50%) 0 0/20px 20px;border:1px solid var(--bd)}
+canvas{width:100%;height:100%;display:block;cursor:grab}
+.hint{font-size:12px;color:var(--mut);text-align:center;margin:8px 0 0}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px;background:var(--ac);color:#fff;cursor:pointer}
+button:active{background:var(--ac2)}button:disabled{opacity:.45}
+button.g{background:var(--chk);color:var(--tx)}
+label.l{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin:12px 0 4px}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.rng{position:relative;height:38px;direction:ltr;margin-top:6px}
+.rng .bar{position:absolute;top:16px;height:6px;border-radius:3px;background:var(--bd);left:0;right:0}
+.rng .sel{position:absolute;top:16px;height:6px;border-radius:3px;background:var(--ac)}
+.rng input{position:absolute;left:0;top:0;width:100%;height:38px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
+.rng input::-webkit-slider-runnable-track{background:none}
+.rng input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:24px;height:34px;border-radius:8px;background:var(--ac);border:3px solid var(--card);box-shadow:0 0 0 1px var(--ac)}
+.rng input::-moz-range-thumb{pointer-events:auto;width:20px;height:30px;border-radius:8px;background:var(--ac);border:3px solid var(--card)}
+.times{display:flex;justify-content:space-between;font-size:13px;direction:ltr;font-variant-numeric:tabular-nums}
+.times b{color:var(--ac)}
+#bar{height:8px;border-radius:4px;background:var(--bd);overflow:hidden;margin-top:10px;display:none}#bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .2s}
+#msg{font-size:13px;color:var(--mut);margin-top:8px;min-height:18px;text-align:center}
+#res{display:none;text-align:center}
+#res img{width:256px;max-width:100%;aspect-ratio:1;border-radius:14px;background:repeating-conic-gradient(var(--chk) 0 25%,transparent 0 50%) 0 0/16px 16px}
+#res video{width:256px;max-width:100%;border-radius:14px;margin-top:10px}
+.note{font-size:12px;color:var(--mut);line-height:1.8}
+.dis{opacity:.4;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="app">
+<header><span style="font-size:30px">🎞️</span><div><b>Sticker Studio</b><br><small>فيديو ← ستيكر واتساب متحرك</small></div></header>
+
+<div class="card">
+<label class="drop" id="drop"><input type="file" id="file" accept="video/*"><b>اختار فيديو</b>أو اسحبه هنا</label>
+</div>
+
+<div id="work" class="dis">
+<div class="card">
+<h2>1) الإطار — اتحكم في شكل الستيكر</h2>
+<div class="stage" id="stage"><canvas id="cv" width="512" height="512"></canvas></div>
+<p class="hint">اسحب بإصبعك لتحريك الفيديو داخل المربع (الخلفية شفافة)</p>
+<label class="l"><span>التكبير</span><span id="zv">100%</span></label>
+<input type="range" id="zoom" min="0.3" max="4" step="0.01" value="1">
+<div class="row" style="margin-top:10px"><button class="g" id="bFit">الفيديو كامل</button><button class="g" id="bFill">ملء المربع</button><button class="g" id="bCenter">توسيط</button></div>
+</div>
+
+<div class="card">
+<h2>2) المقطع — حدّد الجزء اللي عايزه (حد أقصى 10 ثواني)</h2>
+<div class="rng"><div class="bar"></div><div class="sel" id="sel"></div>
+<input type="range" id="a" min="0" max="10" step="0.1" value="0"><input type="range" id="b" min="0" max="10" step="0.1" value="10"></div>
+<div class="times"><span>من <b id="ta">0.0</b>s</span><span>المدة <b id="td">0.0</b>s</span><span>إلى <b id="tb">0.0</b>s</span></div>
+<div class="row" style="margin-top:12px"><button id="play">▶ تشغيل بالصوت</button></div>
+</div>
+
+<div class="card">
+<h2>3) التحويل</h2>
+<button id="go" style="width:100%">⚡ اعمل ستيكر</button>
+<div id="bar"><i></i></div><div id="msg"></div>
+</div>
+
+<div class="card" id="res">
+<img id="img" alt="الستيكر">
+<div id="meta" class="note" style="margin:8px 0"></div>
+<div class="row"><button id="share">📤 شارك على واتساب</button><button class="g" id="save">💾 حفظ</button></div>
+<div class="row" style="margin-top:8px"><button class="g" id="snd">🔊 نسخة فيديو بالصوت</button></div>
+<div id="vid"></div>
+</div>
+</div>
+
+<p class="note">ملحوظة: ستيكرات واتساب بتتحرك بس <b>مش بتدعم صوت</b>. عشان كده الستيكر بيطلع صامت، وفيه زرار يطلّعلك نفس المقطع كفيديو بالصوت. الستيكر 512×512 وأقل من 500KB (شروط واتساب). التحويل بيتم كله على جهازك ومفيش حاجة بتترفع لأي سيرفر.</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/umd/index.js"></script>
+<script>
+const $=id=>document.getElementById(id),S=512,LIM=499*1024,MAXD=10,MIND=0.5;
+const v=document.createElement('video');v.playsInline=true;v.preload='auto';v.setAttribute('playsinline','');
+const cv=$('cv'),cx=cv.getContext('2d');
+let T={s:0,e:10},z=1,ox=0,oy=0,file=null,written=false,ff=null,webp=null,sndUrl=null;
+const msg=t=>$('msg').textContent=t,prog=p=>{$('bar').style.display=p==null?'none':'block';if(p!=null)$('bar').firstChild.style.width=Math.round(p*100)+'%'};
+const fit=()=>Math.min(S/v.videoWidth,S/v.videoHeight),cover=()=>Math.max(S/v.videoWidth,S/v.videoHeight);
+
+/* ---------- load video ---------- */
+function load(f){if(!f)return;file=f;written=false;$('res').style.display='none';
+ v.src=URL.createObjectURL(f);
+ v.onloadedmetadata=()=>{const d=v.duration;['a','b'].forEach(i=>{$(i).max=d});T.s=0;T.e=Math.min(d,MAXD);$('a').value=T.s;$('b').value=T.e;z=1;ox=oy=0;$('zoom').value=1;sync();$('work').classList.remove('dis');$('drop').firstChild.nextSibling.textContent=f.name;v.currentTime=0.01};
+ v.onerror=()=>msg('الفيديو ده مش مدعوم في المتصفح')}
+$('file').onchange=e=>load(e.target.files[0]);
+$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0])};
+
+/* ---------- trim ---------- */
+function sync(){const d=v.duration||10;$('ta').textContent=T.s.toFixed(1);$('tb').textContent=T.e.toFixed(1);$('td').textContent=(T.e-T.s).toFixed(1);
+ $('sel').style.left=T.s/d*100+'%';$('sel').style.right=100-T.e/d*100+'%';$('zv').textContent=Math.round(z*100)+'%'}
+$('a').oninput=()=>{let s=+$('a').value;if(s>T.e-MIND)s=T.e-MIND;if(T.e-s>MAXD)T.e=s+MAXD;T.s=Math.max(0,s);$('a').value=T.s;$('b').value=T.e;v.pause();v.currentTime=T.s;sync();upBtn()};
+$('b').oninput=()=>{let e=+$('b').value;if(e<T.s+MIND)e=T.s+MIND;if(e-T.s>MAXD)T.s=e-MAXD;T.e=e;$('a').value=T.s;$('b').value=T.e;v.pause();v.currentTime=Math.max(T.s,T.e-0.05);sync();upBtn()};
+const upBtn=()=>$('play').textContent=v.paused?'▶ تشغيل بالصوت':'⏸ إيقاف';
+$('play').onclick=async()=>{if(v.paused){v.muted=false;if(v.currentTime<T.s||v.currentTime>=T.e-0.05)v.currentTime=T.s;try{await v.play()}catch(e){}}else v.pause();upBtn()};
+
+/* ---------- framing ---------- */
+$('zoom').oninput=e=>{z=+e.target.value;sync()};
+$('bFit').onclick=()=>{z=1;ox=oy=0;$('zoom').value=z;sync()};
+$('bFill').onclick=()=>{z=Math.min(4,cover()/fit());ox=oy=0;$('zoom').value=z;sync()};
+$('bCenter').onclick=()=>{ox=oy=0};
+let drag=null;
+cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,ox,oy};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};
+cv.onpointermove=e=>{if(!drag)return;const r=cv.getBoundingClientRect(),k=S/r.width;ox=drag.ox+(e.clientX-drag.x)*k;oy=drag.oy+(e.clientY-drag.y)*k};
+cv.onpointerup=cv.onpointercancel=()=>{drag=null;cv.style.cursor='grab'};
+cv.onwheel=e=>{e.preventDefault();z=Math.min(4,Math.max(0.3,z*(e.deltaY<0?1.06:0.94)));$('zoom').value=z;sync()};
+(function draw(){cx.clearRect(0,0,S,S);if(v.videoWidth){const k=fit()*z,w=v.videoWidth*k,h=v.videoHeight*k;cx.drawImage(v,(S-w)/2+ox,(S-h)/2+oy,w,h);
+ if(!v.paused&&v.currentTime>=T.e){v.currentTime=T.s}}requestAnimationFrame(draw)})();
+v.onpause=upBtn;v.onplay=upBtn;
+
+/* ---------- ffmpeg ---------- */
+async function engine(){
+ if(ff)return ff;
+ const {FFmpeg}=FFmpegWrapper,{toBlobURL}=FFmpegUtil,B='https://cdn.jsdelivr.net/npm/';
+ msg('جاري تحميل المحرك (أول مرة بس، حوالي 30MB)…');
+ const f=new FFmpeg();
+ f.on('progress',({progress})=>{if(progress>=0&&progress<=1)prog(progress)});
+ await f.load({coreURL:await toBlobURL(B+'@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js','text/javascript'),
+  wasmURL:await toBlobURL(B+'@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm','application/wasm'),
+  classWorkerURL:await toBlobURL(B+'@ffmpeg/ffmpeg@0.12.10/dist/umd/814.ffmpeg.js','text/javascript')});
+ return ff=f}
+async function input(f){if(!written){await f.writeFile('in',await FFmpegUtil.fetchFile(file));written=true}}
+function graph(fps,alpha){const k=fit()*z,w=Math.max(2,Math.round(v.videoWidth*k)),h=Math.max(2,Math.round(v.videoHeight*k)),x=Math.round(ox),y=Math.round(oy),d=(T.e-T.s).toFixed(2);
+ const bg=`color=c=${alpha?'black@0':'black'}:s=${S}x${S}:r=${fps}:d=${d}`;
+ const fmt=alpha?'format=rgba,':'';
+ return{bg,fc:`[0:v]fps=${fps},scale=${w}:${h}:flags=lanczos,format=rgba[s];[1:v]format=rgba[b];[b][s]overlay=x=(main_w-overlay_w)/2+${x}:y=(main_h-overlay_h)/2+${y}:shortest=1:format=auto,${alpha?'format=yuva420p':'format=yuv420p'}[o]`,d}}
+async function makeWebp(f){
+ const cfg=[[15,60],[12,45],[10,35],[8,28],[8,18],[6,12]];let out=null,used;
+ for(let i=0;i<cfg.length;i++){const[fps,q]=cfg[i],g=graph(fps,true);msg(`تحويل… محاولة ${i+1}/${cfg.length} (${fps} فريم/ث، جودة ${q})`);prog(0);
+  await f.exec(['-ss',String(T.s),'-t',g.d,'-i','in','-f','lavfi','-i',g.bg,'-filter_complex',g.fc,'-map','[o]','-c:v','libwebp_anim','-lossless','0','-q:v',String(q),'-compression_level','4','-loop','0','-an','-y','out.webp']);
+  out=await f.readFile('out.webp');used=cfg[i];if(out.length<=LIM)break}
+ return{out,used}}
+$('go').onclick=async()=>{const b=$('go');b.disabled=true;v.pause();$('res').style.display='none';$('vid').innerHTML='';
+ try{const f=await engine();await input(f);const{out,used}=await makeWebp(f);
+  webp=new Blob([out],{type:'image/webp'});$('img').src=URL.createObjectURL(webp);$('res').style.display='block';
+  $('meta').textContent=`${Math.round(out.length/1024)}KB · ${(T.e-T.s).toFixed(1)}s · ${used[0]} فريم/ث ${out.length<=LIM?'✅ مناسب لواتساب':'⚠️ أكبر من 500KB — قصّر المقطع'}`;
+  msg('تم ✔');$('res').scrollIntoView({behavior:'smooth',block:'center'})}
+ catch(e){console.error(e);msg('حصل خطأ في التحويل. جرّب فيديو أصغر أو أعد تحميل الصفحة.')}
+ prog(null);b.disabled=false};
+
+/* ---------- outputs ---------- */
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(webp);a.download='sticker.webp';a.click()};
+$('share').onclick=async()=>{const f=new File([webp],'sticker.webp',{type:'image/webp'});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else{$('save').click();msg('المشاركة المباشرة مش مدعومة هنا — الملف اتحفظ، ابعته من واتساب')}}catch(e){}};
+$('snd').onclick=async()=>{const b=$('snd');b.disabled=true;
+ try{const f=await engine();await input(f);const g=graph(24,false);msg('جاري عمل الفيديو بالصوت…');prog(0);
+  await f.exec(['-ss',String(T.s),'-t',g.d,'-i','in','-f','lavfi','-i',g.bg,'-filter_complex',g.fc,'-map','[o]','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf','28','-c:a','aac','-b:a','96k','-shortest','-movflags','+faststart','-y','s.mp4']);
+  const d=await f.readFile('s.mp4'),bl=new Blob([d],{type:'video/mp4'});if(sndUrl)URL.revokeObjectURL(sndUrl);sndUrl=URL.createObjectURL(bl);
+  $('vid').innerHTML=`<video src="${sndUrl}" controls playsinline></video><div class="row" style="margin-top:8px"><button class="g" id="sv">💾 حفظ الفيديو</button><button class="g" id="ss">📤 مشاركة</button></div>`;
+  $('sv').onclick=()=>{const a=document.createElement('a');a.href=sndUrl;a.download='sticker-sound.mp4';a.click()};
+  $('ss').onclick=async()=>{try{await navigator.share({files:[new File([bl],'sticker-sound.mp4',{type:'video/mp4'})]})}catch(e){}};msg('تم ✔')}
+ catch(e){console.error(e);msg('حصل خطأ في عمل الفيديو')}prog(null);b.disabled=false};
+</script>
+</body>
+</html>
